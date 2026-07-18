@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Match Predictions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0E2E22;
+    --bg-alt:#12392B;
+    --chalk:#F3EFE6;
+    --chalk-dim:#B9C7BF;
+    --line:#274A3B;
+    --low:#7FB88F;
+    --medium:#D9A441;
+    --none:#7A8A82;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--chalk);
+    font-family:'Inter', sans-serif;
+    min-height:100vh;
+    padding-bottom:60px;
+  }
+  header{
+    padding:32px 20px 20px;
+    text-align:center;
+    border-bottom:1px solid var(--line);
+  }
+  header h1{
+    font-family:'Oswald', sans-serif;
+    font-weight:700;
+    font-size:28px;
+    letter-spacing:0.5px;
+    text-transform:uppercase;
+  }
+  header p{
+    color:var(--chalk-dim);
+    font-size:13px;
+    margin-top:6px;
+    font-family:'JetBrains Mono', monospace;
+  }
+  .tabs{
+    display:flex;
+    justify-content:center;
+    gap:4px;
+    padding:16px 20px 0;
+    max-width:600px;
+    margin:0 auto;
+  }
+  .tab{
+    flex:1;
+    text-align:center;
+    padding:10px 8px;
+    font-family:'Oswald', sans-serif;
+    font-size:14px;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    color:var(--chalk-dim);
+    cursor:pointer;
+    border-bottom:3px solid transparent;
+    transition:all 0.2s ease;
+  }
+  .tab.active{
+    color:var(--chalk);
+    border-bottom-color:var(--medium);
+  }
+  main{
+    max-width:600px;
+    margin:0 auto;
+    padding:20px;
+  }
+  .empty{
+    text-align:center;
+    color:var(--chalk-dim);
+    padding:60px 20px;
+    font-size:14px;
+    line-height:1.6;
+  }
+  .card{
+    background:var(--bg-alt);
+    border:1px solid var(--line);
+    border-radius:6px;
+    margin-bottom:14px;
+    overflow:hidden;
+  }
+  .card-head{
+    padding:16px 18px;
+    cursor:pointer;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+  }
+  .fixture-info{flex:1;}
+  .competition{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--medium);
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    margin-bottom:4px;
+  }
+  .match-name{
+    font-family:'Oswald', sans-serif;
+    font-weight:600;
+    font-size:18px;
+  }
+  .kickoff{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--chalk-dim);
+    margin-top:4px;
+  }
+  .chevron{
+    font-size:18px;
+    color:var(--chalk-dim);
+    transition:transform 0.25s ease;
+    flex-shrink:0;
+  }
+  .card.open .chevron{ transform:rotate(180deg); }
+  .card-body{
+    max-height:0;
+    overflow:hidden;
+    transition:max-height 0.3s ease;
+  }
+  .card.open .card-body{
+    max-height:1000px;
+  }
+  .card-body-inner{
+    padding:0 18px 18px;
+  }
+  .pitch-divider{
+    border:none;
+    border-top:1px dashed var(--line);
+    margin:0 0 14px;
+  }
+  .reasoning{
+    font-size:14px;
+    line-height:1.6;
+    color:var(--chalk-dim);
+    margin-bottom:14px;
+  }
+  .note{
+    font-size:12.5px;
+    line-height:1.5;
+    color:var(--chalk-dim);
+    font-style:italic;
+    border-left:2px solid var(--line);
+    padding-left:10px;
+    margin-bottom:16px;
+  }
+  .picks-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--chalk-dim);
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    margin-bottom:8px;
+  }
+  .pick-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:10px 0;
+    border-bottom:1px solid var(--line);
+    gap:10px;
+  }
+  .pick-row:last-child{ border-bottom:none; }
+  .pick-market{
+    font-size:12px;
+    color:var(--chalk-dim);
+    flex:1;
+  }
+  .pick-value{
+    font-family:'Oswald', sans-serif;
+    font-weight:600;
+    font-size:14px;
+    text-align:right;
+    flex:1.2;
+  }
+  .risk-bar-wrap{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    flex-shrink:0;
+    width:70px;
+  }
+  .risk-bar{
+    height:5px;
+    border-radius:3px;
+    flex:1;
+    background:var(--line);
+    position:relative;
+    overflow:hidden;
+  }
+  .risk-bar-fill{
+    position:absolute;
+    left:0; top:0; bottom:0;
+    border-radius:3px;
+  }
+  .risk-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    text-transform:uppercase;
+  }
+  footer{
+    text-align:center;
+    color:var(--chalk-dim);
+    font-size:11.5px;
+    padding:30px 20px 10px;
+    line-height:1.6;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Match Predictions</h1>
+  <p id="date-label">—</p>
+</header>
+
+<div class="tabs" id="tabs"></div>
+
+<main id="main"></main>
+
+<footer>
+  Predictions are probabilistic estimates for informational purposes, not guarantees.
+</footer>
+
+<script>
+/* ============================================================
+   EDIT YOUR DATA HERE
+   - Add one object per match to the MATCHES array below.
+   - "date" must be in YYYY-MM-DD format (this controls which
+     tab — Yesterday / Today / Tomorrow — the match appears under).
+   - "picks" is a list of market predictions for that match.
+   - "risk" must be "Low", "Medium", or "None" (for "too close to call").
+   ============================================================ */
+
+const MATCHES = [
+  {
+    id: "MT001",
+    date: "2026-07-18",
+    match: "France vs England",
+    competition: "World Cup — 3rd Place",
+    kickoff: "—",
+    reasoning: "Model win-probability favors France (51.3%) over England (24.9%, draw 23.8%), but as a dead-rubber third-place match with likely squad rotation, no market clears the bar for Low risk. Both sides have scored in 3 of their last 4 matches, supporting Over 2.5 and BTTS Yes leans.",
+    note: "Confidence capped at Medium given reduced competitive stakes.",
+    picks: [
+      { market: "1X2", pick: "France Win", risk: "Medium" },
+      { market: "Over/Under 2.5", pick: "Over 2.5", risk: "Medium" },
+      { market: "BTTS", pick: "Yes", risk: "Medium" },
+      { market: "Asian Handicap", pick: "France -0.5", risk: "Medium" }
+    ]
+  },
+  {
+    id: "MT002",
+    date: "2026-07-18",
+    match: "Nashville SC vs Atlanta United",
+    competition: "MLS",
+    kickoff: "—",
+    reasoning: "The cleanest match on the board. Nashville sits 1st in MLS against an Atlanta side near the bottom of the table, and model win-probability reflects the gap heavily (62.1% vs 16.8%, draw 21.1%) — a genuine Low-risk 1X2 pick. Atlanta failed to score in their most recent match, supporting a BTTS 'No' lean.",
+    note: "Over/Under and handicap markets carry more uncertainty than the straight win.",
+    picks: [
+      { market: "1X2", pick: "Nashville SC Win", risk: "Low" },
+      { market: "Over/Under 2.5", pick: "Over 2.5", risk: "Medium" },
+      { market: "BTTS", pick: "No", risk: "Medium" },
+      { market: "Asian Handicap", pick: "Nashville -1", risk: "Medium" }
+    ]
+  },
+  {
+    id: "MT003",
+    date: "2026-07-18",
+    match: "LA Galaxy vs LAFC",
+    competition: "MLS (El Tráfico)",
+    kickoff: "—",
+    reasoning: "Model win-probability is tight (LAFC 43%, LA Galaxy 31.7%, draw 25.3%), keeping the 1X2 pick at Medium risk at best. Both teams' most recent matches were low-scoring, supporting an Under 2.5 lean.",
+    note: "BTTS is a genuine coin flip on the available data — flagged too close to call.",
+    picks: [
+      { market: "1X2", pick: "LAFC Win", risk: "Medium" },
+      { market: "Over/Under 2.5", pick: "Under 2.5", risk: "Medium" },
+      { market: "BTTS", pick: "Too close to call — no pick given", risk: "None" }
+    ]
+  }
+];
+
+/* ============================================================
+   APP LOGIC — no need to edit below this line
+   ============================================================ */
+
+const riskColor = { Low: "var(--low)", Medium: "var(--medium)", None: "var(--none)" };
+const riskWidth = { Low: "30%", Medium: "70%", None: "0%" };
+
+function toISODate(d){ return d.toISOString().split("T")[0]; }
+
+const today = new Date();
+today.setHours(0,0,0,0);
+const yesterday = new Date(today); yesterday.setDate(today.getDate()-1);
+const tomorrow = new Date(today); tomorrow.setDate(today.getDate()+1);
+
+const TABS = [
+  { key: "yesterday", label: "Yesterday", date: toISODate(yesterday) },
+  { key: "today", label: "Today", date: toISODate(today) },
+  { key: "tomorrow", label: "Tomorrow", date: toISODate(tomorrow) }
+];
+
+let activeTab = "today";
+
+function renderTabs(){
+  const tabsEl = document.getElementById("tabs");
+  tabsEl.innerHTML = "";
+  TABS.forEach(t => {
+    const div = document.createElement("div");
+    div.className = "tab" + (t.key === activeTab ? " active" : "");
+    div.textContent = t.label;
+    div.onclick = () => { activeTab = t.key; render(); };
+    tabsEl.appendChild(div);
+  });
+}
+
+function renderDateLabel(){
+  const t = TABS.find(t => t.key === activeTab);
+  const d = new Date(t.date + "T00:00:00");
+  document.getElementById("date-label").textContent = d.toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' });
+}
+
+function pickRow(p){
+  const color = riskColor[p.risk] || riskColor.None;
+  const width = riskWidth[p.risk] || "0%";
+  return `
+    <div class="pick-row">
+      <div class="pick-market">${p.market}</div>
+      <div class="pick-value">${p.pick}</div>
+      <div class="risk-bar-wrap">
+        <div class="risk-bar"><div class="risk-bar-fill" style="width:${width}; background:${color};"></div></div>
+      </div>
+      <div class="risk-label" style="color:${color}; width:46px;">${p.risk}</div>
+    </div>
+  `;
+}
+
+function matchCard(m){
+  return `
+    <div class="card" id="card-${m.id}">
+      <div class="card-head" onclick="toggleCard('${m.id}')">
+        <div class="fixture-info">
+          <div class="competition">${m.competition}</div>
+          <div class="match-name">${m.match}</div>
+          <div class="kickoff">${m.kickoff}</div>
+        </div>
+        <div class="chevron">▾</div>
+      </div>
+      <div class="card-body">
+        <div class="card-body-inner">
+          <hr class="pitch-divider">
+          <div class="reasoning">${m.reasoning}</div>
+          ${m.note ? `<div class="note">${m.note}</div>` : ""}
+          <div class="picks-label">Picks</div>
+          ${m.picks.map(pickRow).join("")}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function toggleCard(id){
+  const el = document.getElementById(`card-${id}`);
+  el.classList.toggle("open");
+}
+
+function render(){
+  renderTabs();
+  renderDateLabel();
+  const tab = TABS.find(t => t.key === activeTab);
+  const matches = MATCHES.filter(m => m.date === tab.date);
+  const main = document.getElementById("main");
+  if(matches.length === 0){
+    main.innerHTML = `<div class="empty">No verified matches for this day yet.<br>Check back once fixtures are added.</div>`;
+  } else {
+    main.innerHTML = matches.map(matchCard).join("");
+  }
+}
+
+render();
+</script>
+
+</body>
+</html>
